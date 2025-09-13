@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindCare - Student Wellness Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #5a67d8;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .mood-tracker {
+            text-align: center;
+        }
+
+        .mood-scale {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mood-option {
+            flex: 1;
+            min-width: 60px;
+            padding: 15px 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            font-size: 2em;
+        }
+
+        .mood-option:hover {
+            border-color: #5a67d8;
+            transform: scale(1.05);
+        }
+
+        .mood-option.selected {
+            border-color: #5a67d8;
+            background: #f0f4ff;
+            transform: scale(1.1);
+        }
+
+        .mood-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            outline: none;
+            border-color: #5a67d8;
+            box-shadow: 0 0 0 3px rgba(90, 103, 216, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(90, 103, 216, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .sentiment-result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .sentiment-positive {
+            background: #f0fff4;
+            color: #2d7738;
+            border: 1px solid #9ae6b4;
+        }
+
+        .sentiment-negative {
+            background: #fef5e7;
+            color: #b7791f;
+            border: 1px solid #faf089;
+        }
+
+        .sentiment-neutral {
+            background: #f7fafc;
+            color: #4a5568;
+            border: 1px solid #e2e8f0;
+        }
+
+        .recommendations {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .recommendation-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #5a67d8;
+            transition: background 0.3s ease;
+        }
+
+        .recommendation-item:hover {
+            background: #f0f4ff;
+        }
+
+        .recommendation-item h4 {
+            color: #5a67d8;
+            margin-bottom: 5px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .wellness-log {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            background: #f8f9ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid #5a67d8;
+        }
+
+        .log-entry-date {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .log-entry-mood {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        .emergency-section {
+            background: linear-gradient(135deg, #fc8181 0%, #f56565 100%);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .emergency-section h3 {
+            margin-bottom: 15px;
+        }
+
+        .emergency-contacts {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .emergency-contact {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+            margin: 0 auto;
+        }
+
+        .progress-ring-circle {
+            stroke: #e2e8f0;
+            stroke-width: 8;
+            fill: transparent;
+            transition: stroke-dasharray 0.5s ease-in-out;
+        }
+
+        .progress-ring-progress {
+            stroke: #5a67d8;
+            stroke-width: 8;
+            fill: transparent;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.5s ease-in-out;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .mood-scale {
+                justify-content: center;
+            }
+            
+            .mood-option {
+                min-width: 50px;
+                padding: 10px 5px;
+                font-size: 1.5em;
+            }
+            
+            .emergency-contacts {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 MindCare</h1>
+            <p>Your AI-Driven Student Wellness and Mental Health Companion</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Daily Mood Check-in -->
+            <div class="card mood-tracker">
+                <h2>📝 Daily Mood Check-in</h2>
+                <p>How are you feeling today?</p>
+                <div class="mood-scale">
+                    <div class="mood-option" data-mood="1" data-label="Very Sad">😢</div>
+                    <div class="mood-option" data-mood="2" data-label="Sad">😞</div>
+                    <div class="mood-option" data-mood="3" data-label="Neutral">😐</div>
+                    <div class="mood-option" data-mood="4" data-label="Happy">😊</div>
+                    <div class="mood-option" data-mood="5" data-label="Very Happy">😄</div>
+                </div>
+                <div class="mood-labels">
+                    <span>Very Sad</span>
+                    <span>Sad</span>
+                    <span>Neutral</span>
+                    <span>Happy</span>
+                    <span>Very Happy</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="stressLevel">Stress Level (1-10):</label>
+                    <input type="range" id="stressLevel" min="1" max="10" value="5">
+                    <span id="stressValue">5</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="sleepHours">Hours of Sleep:</label>
+                    <input type="number" id="sleepHours" min="0" max="24" step="0.5" placeholder="e.g., 7.5">
+                </div>
+                
+                <button class="btn" onclick="submitMoodCheck()">Submit Check-in</button>
+            </div>
+
+            <!-- Sentiment Analysis -->
+            <div class="card">
+                <h2>💭 Emotional State Tracking</h2>
+                <div class="input-group">
+                    <label for="journalEntry">Share your thoughts:</label>
+                    <textarea id="journalEntry" rows="4" placeholder="How was your day? What's on your mind?"></textarea>
+                </div>
+                <button class="btn" onclick="analyzeSentiment()">Analyze Sentiment</button>
+                <div id="sentimentResult"></div>
+            </div>
+
+            <!-- Personalized Recommendations -->
+            <div class="card">
+                <h2>💡 Personalized Wellness Recommendations</h2>
+                <div class="recommendations" id="recommendations">
+                    <div class="recommendation-item">
+                        <h4>🧘 Mindfulness Meditation</h4>
+                        <p>Try a 10-minute breathing exercise to reduce stress and improve focus.</p>
+                    </div>
+                    <div class="recommendation-item">
+                        <h4>🚶 Take a Walk</h4>
+                        <p>Physical activity can boost mood and energy levels. Even a short walk helps!</p>
+                    </div>
+                    <div class="recommendation-item">
+                        <h4>💤 Sleep Hygiene</h4>
+                        <p>Maintain a consistent sleep schedule for better mental health.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wellness Statistics -->
+            <div class="card">
+                <h2>📊 Your Wellness Journey</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-number" id="avgMood">3.8</span>
+                        <div class="stat-label">Avg Mood</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="checkInStreak">7</span>
+                        <div class="stat-label">Day Streak</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="avgStress">4.2</span>
+                        <div class="stat-label">Avg Stress</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="avgSleep">7.1</span>
+                        <div class="stat-label">Avg Sleep</div>
+                    </div>
+                </div>
+                
+                <!-- Progress Ring -->
+                <div style="text-align: center; margin: 20px 0;">
+                    <svg class="progress-ring" width="120" height="120">
+                        <circle class="progress-ring-circle" cx="60" cy="60" r="50"></circle>
+                        <circle class="progress-ring-progress" cx="60" cy="60" r="50" id="progressCircle"></circle>
+                    </svg>
+                    <div style="margin-top: 10px; font-weight: bold;">Wellness Score: <span id="wellnessScore">76%</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="main-grid">
+            <div class="card">
+                <h2>📈 Mood Trends</h2>
+                <div class="chart-container">
+                    <canvas id="moodChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📋 Recent Wellness Log</h2>
+                <div class="wellness-log" id="wellnessLog">
+                    <!-- Log entries will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Support Section -->
+        <div class="emergency-section">
+            <h3>🆘 Need Immediate Support?</h3>
+            <p>If you're experiencing a mental health crisis, don't hesitate to reach out:</p>
+            <div class="emergency-contacts">
+                <div class="emergency-contact">
+                    <strong>Crisis Helpline</strong><br>
+                    📞 988 (Suicide & Crisis Lifeline)
+                </div>
+                <div class="emergency-contact">
+                    <strong>Campus Counseling</strong><br>
+                    📞 (555) 123-HELP
+                </div>
+                <div class="emergency-contact">
+                    <strong>Emergency Services</strong><br>
+                    📞 911
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state management
+        let wellnessData = {
+            moodHistory: [
+                {date: '2025-09-07', mood: 4, stress: 3, sleep: 8, sentiment: 'positive'},
+                {date: '2025-09-08', mood: 3, stress: 6, sleep: 6, sentiment: 'neutral'},
+                {date: '2025-09-09', mood: 5, stress: 2, sleep: 7.5, sentiment: 'positive'},
+                {date: '2025-09-10', mood: 2, stress: 8, sleep: 5, sentiment: 'negative'},
+                {date: '2025-09-11', mood: 4, stress: 4, sleep: 7, sentiment: 'positive'},
+                {date: '2025-09-12', mood: 3, stress: 5, sleep: 6.5, sentiment: 'neutral'},
+                {date: '2025-09-13', mood: 4, stress: 3, sleep: 8, sentiment: 'positive'}
+            ],
+            currentMood: null,
+            currentStress: 5,
+            currentSleep: null,
+            currentSentiment: null
+        };
+
+        // Sentiment analysis keywords
+        const sentimentKeywords = {
+            positive: ['happy', 'good', 'great', 'excellent', 'amazing', 'wonderful', 'fantastic', 'awesome', 'love', 'joy', 'excited', 'grateful', 'blessed', 'proud', 'confident', 'hopeful', 'optimistic'],
+            negative: ['sad', 'bad', 'terrible', 'awful', 'horrible', 'hate', 'angry', 'frustrated', 'depressed', 'anxious', 'worried', 'stressed', 'overwhelmed', 'tired', 'exhausted', 'lonely', 'hopeless']
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMoodTracker();
+            initializeStressSlider();
+            updateWellnessStats();
+            createMoodChart();
+            updateWellnessLog();
+            updateProgressRing();
+        });
+
+        // Mood tracker functionality
+        function initializeMoodTracker() {
+            const moodOptions = document.querySelectorAll('.mood-option');
+            moodOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    moodOptions.forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    wellnessData.currentMood = parseInt(this.dataset.mood);
+                });
+            });
+        }
+
+        // Stress level slider
+        function initializeStressSlider() {
+            const stressSlider = document.getElementById('stressLevel');
+            const stressValue = document.getElementById('stressValue');
+            
+            stressSlider.addEventListener('input', function() {
+                stressValue.textContent = this.value;
+                wellnessData.currentStress = parseInt(this.value);
+            });
+        }
+
+        // Submit mood check-in
+        function submitMoodCheck() {
+            const sleepHours = document.getElementById('sleepHours').value;
+            
+            if (!wellnessData.currentMood) {
+                alert('Please select your mood first!');
+                return;
+            }
+            
+            if (!sleepHours) {
+                alert('Please enter your sleep hours!');
+                return;
+            }
+            
+            wellnessData.currentSleep = parseFloat(sleepHours);
+            
+            // Add new entry to history
+            const today = new Date().toISOString().split('T')[0];
+            const newEntry = {
+                date: today,
+                mood: wellnessData.currentMood,
+                stress: wellnessData.currentStress,
+                sleep: wellnessData.currentSleep,
+                sentiment: wellnessData.currentSentiment || 'neutral'
+            };
+            
+            // Remove existing entry for today if it exists
+            wellnessData.moodHistory = wellnessData.moodHistory.filter(entry => entry.date !== today);
+            wellnessData.moodHistory.push(newEntry);
+            
+            // Update displays
+            updateWellnessStats();
+            createMoodChart();
+            updateWellnessLog();
+            updateProgressRing();
+            generatePersonalizedRecommendations();
+            
+            // Reset form
+            document.querySelectorAll('.mood-option').forEach(opt => opt.classList.remove('selected'));
+            document.getElementById('sleepHours').value = '';
+            document.getElementById('stressLevel').value = 5;
+            document.getElementById('stressValue').textContent = '5';
+            
+            alert('✅ Check-in submitted successfully! Keep up the great work!');
+        }
+
+        // Sentiment analysis
+        function analyzeSentiment() {
+            const text = document.getElementById('journalEntry').value.toLowerCase();
+            const resultDiv = document.getElementById('sentimentResult');
+            
+            if (!text.trim()) {
+                alert('Please write something first!');
+                return;
+            }
+            
+            let positiveScore = 0;
+            let negativeScore = 0;
+            
+            // Simple sentiment analysis
+            sentimentKeywords.positive.forEach(word => {
+                if (text.includes(word)) positiveScore++;
+            });
+            
+            sentimentKeywords.negative.forEach(word => {
+                if (text.includes(word)) negativeScore++;
+            });
+            
+            let sentiment, sentimentClass, message;
+            
+            if (positiveScore > negativeScore) {
+                sentiment = 'positive';
+                sentimentClass = 'sentiment-positive';
+                message = '😊 Positive sentiment detected! Your thoughts seem optimistic.';
+            } else if (negativeScore > positiveScore) {
+                sentiment = 'negative';
+                sentimentClass = 'sentiment-negative';
+                message = '😔 Some challenging emotions detected. Consider reaching out for support.';
+            } else {
+                sentiment = 'neutral';
+                sentimentClass = 'sentiment-neutral';
+                message = '😐 Neutral sentiment detected. Your thoughts seem balanced.';
+            }
+            
+            wellnessData.currentSentiment = sentiment;
+            
+            resultDiv.innerHTML = `<div class="${sentimentClass}">${message}</div>`;
+            
+            // Generate contextual recommendations based on sentiment
+            generatePersonalizedRecommendations();
+        }
+
+        // Generate personalized recommendations
+        function generatePersonalizedRecommendations() {
+            const recommendationsDiv = document.getElementById('recommendations');
+            let recommendations = [];
+            
+            // Base recommendations
+            const baseRecommendations = [
+                { title: '🧘 Mindfulness Meditation', desc: 'Try a 10-minute breathing exercise to reduce stress and improve focus.' },
+                { title: '🚶 Take a Walk', desc: 'Physical activity can boost mood and energy levels. Even a short walk helps!' },
+                { title: '💤 Sleep Hygiene', desc: 'Maintain a consistent sleep schedule for better mental health.' }
+            ];
+            
+            recommendations.push(...baseRecommendations);
+            
+            // Mood-based recommendations
+            if (wellnessData.currentMood <= 2) {
+                recommendations.push(
+                    { title: '🤗 Social Connection', desc: 'Reach out to a friend or family member. Social support is crucial.' },
+                    { title: '📝 Gratitude Journal', desc: 'Write down 3 things you\'re grateful for to shift perspective.' }
+                );
+            } else if (wellnessData.currentMood >= 4) {
+                recommendations.push(
+                    { title: '🎯 Goal Setting', desc: 'Channel your positive energy into setting and achieving small goals.' },
+                    { title: '🎨 Creative Activity', desc: 'Engage in a creative hobby to maintain your positive momentum.' }
+                );
+            }
+            
+            // Stress-based recommendations
+            if (wellnessData.currentStress >= 7) {
+                recommendations.push(
+                    { title: '🛁 Relaxation Techniques', desc: 'Try progressive muscle relaxation or take a warm bath.' },
+                    { title: '⏰ Time Management', desc: 'Break large tasks into smaller, manageable chunks.' }
+                );
+            }
+            
+            // Sleep-based recommendations
+            if (wellnessData.currentSleep && wellnessData.currentSleep < 6) {
+                recommendations.push(
+                    { title: '🌙 Sleep Schedule', desc: 'Prioritize getting 7-9 hours of sleep tonight. Your mind needs rest!' }
+                );
+            }
+            
+            // Sentiment-based recommendations
+            if (wellnessData.currentSentiment === 'negative') {
+                recommendations.push(
+                    { title: '💪 Cognitive Restructuring', desc: 'Challenge negative thoughts by asking: "Is this thought helpful or accurate?"' },
+                    { title: '🎵 Music Therapy', desc: 'Listen to uplifting music to help shift your emotional state.' }
+                );
+            }
+            
+            // Shuffle and limit to 6 recommendations
+            recommendations = recommendations.sort(() => 0.5 - Math.random()).slice(0, 6);
+            
+            recommendationsDiv.innerHTML = recommendations.map(rec => 
+                `<div class="recommendation-item">
+                    <h4>${rec.title}</h4>
+                    <p>${rec.desc}</p>
+                </div>`
+            ).join('');
+        }
+
+        // Update wellness statistics
+        function updateWellnessStats() {
+            const recentData = wellnessData.moodHistory.slice(-7); // Last 7 days
+            
+            const avgMood = (recentData.reduce((sum, entry) => sum + entry.mood, 0) / recentData.length).toFixed(1);
+            const avgStress = (recentData.reduce((sum, entry) => sum + entry.stress, 0) / recentData.length).toFixed(1);
+            const avgSleep = (recentData.reduce((sum, entry) => sum + entry.sleep, 0) / recentData.length).toFixed(1);
+            const streak = wellnessData.moodHistory.length;
+            
+            document.getElementById('avgMood').textContent = avgMood;
+            document.getElementById('avgStress').textContent = avgStress;
+            document.getElementById('avgSleep').textContent = avgSleep;
+            document.getElementById('checkInStreak').textContent = streak;
+        }
+
+        // Create mood chart
+        function createMoodChart() {
+            const ctx = document.getElementById('moodChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (window.moodChart) {
+                window.moodChart.destroy();
+            }
+            
+            const recentData = wellnessData.moodHistory.slice(-7);
+            
+            window.moodChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: recentData.map(entry => {
+                        const date = new Date(entry.date);
+                        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    }),
+                    datasets: [{
+                        label: 'Mood',
+                        data: recentData.map(entry => entry.mood),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Stress (inverted)',
+                        data: recentData.map(entry => 6 - entry.stress), // Invert stress for better visualization
+                        borderColor: '#fc8181',
+                        backgroundColor: 'rgba(252, 129, 129, 0.1)',
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update wellness log
+        function updateWellnessLog() {
+            const logDiv = document.getElementById('wellnessLog');
+            const recentEntries = wellnessData.moodHistory.slice(-5).reverse();
+            
+            const moodEmojis = ['', '😢', '😞', '😐', '😊', '😄'];
+            const sentimentEmojis = { positive: '💚', negative: '❤️', neutral: '💛' };
+            
+            logDiv.innerHTML = recentEntries.map(entry => 
+                `<div class="log-entry">
+                    <div class="log-entry-date">${new Date(entry.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+                    <div>
+                        <span class="log-entry-mood">${moodEmojis[entry.mood]}</span>
+                        Mood: ${entry.mood}/5 | Stress: ${entry.stress}/10 | Sleep: ${entry.sleep}h 
+                        <span style="margin-left: 10px;">${sentimentEmojis[entry.sentiment]}</span>
+                    </div>
+                </div>`
+            ).join('');
+        }
+
+        // Update progress ring
+        function updateProgressRing() {
+            const recentData = wellnessData.moodHistory.slice(-7);
+            const avgMood = recentData.reduce((sum, entry) => sum + entry.mood, 0) / recentData.length;
+            const avgStress = recentData.reduce((sum, entry) => sum + entry.stress, 0) / recentData.length;
+            const avgSleep = recentData.reduce((sum, entry) => sum + entry.sleep, 0) / recentData.length;
+            
+            // Calculate wellness score (0-100)
+            const moodScore = (avgMood / 5) * 100;
+            const stressScore = ((10 - avgStress) / 10) * 100; // Invert stress score
+            const sleepScore = Math.min((avgSleep / 8) * 100, 100); // Optimal sleep is 8 hours
+            
+            const wellnessScore = Math.round((moodScore + stressScore + sleepScore) / 3);
+            
+            //
